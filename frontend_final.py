@@ -729,14 +729,13 @@ def sentiment_gauge(score, title: str):
 
 
 def kpi_card(label: str, value: str, trend: str = "", trend_dir: str = "flat") -> str:
+    # One line, no blank lines: an empty trend line would otherwise end the HTML
+    # block in Markdown and show the closing </div> as code.
     trend_html = f"<div class='kpi-trend {trend_dir}'>{trend}</div>" if trend else ""
-    return f"""
-    <div class="kpi-card">
-        <div class="kpi-label">{label}</div>
-        <div class="kpi-value">{value}</div>
-        {trend_html}
-    </div>
-    """
+    return (
+        f'<div class="kpi-card"><div class="kpi-label">{label}</div>'
+        f'<div class="kpi-value">{value}</div>{trend_html}</div>'
+    )
 
 
 def render_sentiment_card(title: str, score):
@@ -1126,20 +1125,25 @@ else:
     # ── Header ──
     h_left, h_right = st.columns([3, 1])
     with h_left:
-        st.markdown(f"""
-        <div style='margin-bottom:6px;'>
-            <span style='font-size:2rem; font-weight:700; color:#f0f6fc;'>{ticker}</span>
-            {'<span style="font-size:1rem; color:#8b949e; margin-left:12px;">' + company_name + '</span>' if company_name else ''}
-        </div>
-        <div>
-            {'<span class="metric-pill">' + sector + '</span>' if sector else ''}
-            <span class='metric-pill'>SEC 10-K</span>
-            <span class='metric-pill'>Earnings Call</span>
-            <span class='metric-pill'>FinBERT NLP</span>
-            <span class='metric-pill'>GPT-OSS 120B</span>
-            <span class='metric-pill'>{datetime.now().strftime("%b %d, %Y")}</span>
-        </div>
-        """, unsafe_allow_html=True)
+        # Built as one string with no blank or indented lines: in Markdown, a blank line
+        # ends an HTML block and the indented lines after it render as a code block.
+        # That happened whenever yfinance returned no sector (the sector line was empty).
+        name_html = (
+            f'<span style="font-size:1rem; color:#8b949e; margin-left:12px;">{company_name}</span>'
+            if company_name else ''
+        )
+        pills = ([sector] if sector else []) + [
+            "SEC 10-K", "Earnings Call", "FinBERT NLP", "GPT-OSS 120B",
+            datetime.now().strftime("%b %d, %Y"),
+        ]
+        pills_html = " ".join(f"<span class='metric-pill'>{p}</span>" for p in pills)
+        st.markdown(
+            f"<div style='margin-bottom:6px;'>"
+            f"<span style='font-size:2rem; font-weight:700; color:#f0f6fc;'>{ticker}</span>"
+            f"{name_html}</div>"
+            f"<div>{pills_html}</div>",
+            unsafe_allow_html=True,
+        )
     with h_right:
         if current_price is not None:
             pct = ((price_delta / prev_close) * 100) if prev_close else 0
