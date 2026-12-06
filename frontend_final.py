@@ -233,11 +233,15 @@ def _pipeline_thread(ticker: str, progress_q: queue.Queue, result_box: list):
         progress_q.put("fetch")
         state.update(fetch_data_node(state))
 
+        # The diagnostic (LLM) and sentiment (FinBERT) steps only need fetch_data's
+        # output, so run them at the same time, as the LangGraph graph does.
         progress_q.put("diagnostic")
-        state.update(loop.run_until_complete(financial_diagnostic_node(state)))
-
         progress_q.put("sentiment")
-        state.update(loop.run_until_complete(sentiment_node(state)))
+        diag_out, sent_out = loop.run_until_complete(
+            asyncio.gather(financial_diagnostic_node(state), sentiment_node(state))
+        )
+        state.update(diag_out)
+        state.update(sent_out)
 
         progress_q.put("synthesis")
         state.update(loop.run_until_complete(synthesis_node(state)))
@@ -505,7 +509,7 @@ FOOTER_HTML = """
       <div style='font-size:0.68rem; color:#8b949e; text-transform:uppercase;
                   letter-spacing:1.2px; margin-bottom:8px;'>Built With</div>
       <div style='font-size:0.76rem; color:#8b949e; line-height:1.9;'>
-        FinBERT &nbsp;·&nbsp; LLaMA 3.3 70B<br>
+        FinBERT &nbsp;·&nbsp; GPT-OSS 120B<br>
         SEC EDGAR &nbsp;·&nbsp; LangGraph<br>
         yfinance &nbsp;·&nbsp; Streamlit
       </div>
@@ -1014,7 +1018,7 @@ if not st.session_state.has_run:
             ("Earnings Call NLP",
              "Executive tone and forward guidance extracted from the most recent earnings transcript."),
             ("LLM Synthesis",
-             "LLaMA 3.3 70B synthesizes quant data, sentiment, and fundamentals into a forecast."),
+             "GPT-OSS 120B synthesizes quant data, sentiment, and fundamentals into a forecast."),
         ]
         for col, (title, desc) in zip([f1, f2, f3, f4], features):
             with col:
@@ -1403,7 +1407,7 @@ else:
             Ticker: <span style='color:#f0f6fc;'>{ticker}</span><br>
             Generated: <span style='color:#f0f6fc;'>{datetime.now().strftime("%B %d, %Y at %H:%M")}</span><br>
             Sources: SEC EDGAR 10-K, Financial News, Earnings Transcript<br>
-            Models: FinBERT (sentiment) · LLaMA 3.3 70B (synthesis)
+            Models: FinBERT (sentiment) · GPT-OSS 120B (synthesis)
         </div>
         """, unsafe_allow_html=True)
 

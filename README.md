@@ -39,16 +39,16 @@ After `fetch_data` completes, the pipeline branches into two parallel analysis n
 | Node | What it does |
 |---|---|
 | `fetch_data` | Pulls yfinance financials, DuckDuckGo news, SEC 10-K MD&A via edgartools, and earnings call transcripts via Defeat-Beta API |
-| `financial_diagnostic` | Runs a 4-step Chain-of-Thought quantitative analysis on 3-4 years of income, balance sheet, and cash flow data using Groq LLaMA 3.3 70B |
+| `financial_diagnostic` | Runs a 4-step Chain-of-Thought quantitative analysis on 3-4 years of income, balance sheet, and cash flow data using GPT-OSS 120B (served by Groq) |
 | `sentiment_node` | Consolidates and batches text from market news, SEC MD&A, and earnings transcripts, feeding them to FinBERT in a single pass to calculate individual 		  external, internal, and transcript sentiment scores (-1 to 1).
-| `synthesis` | Synthesizes the diagnostic + sentiment scores into a final enterprise forecast using Groq LLaMA 3.3 70B |
+| `synthesis` | Synthesizes the diagnostic + sentiment scores into a final enterprise forecast using GPT-OSS 120B (served by Groq) |
 
 ---
 
 ## Stack
 
 - **Orchestration**: LangGraph
-- **LLM**: Groq (LLaMA 3.3 70B)
+- **LLM**: GPT-OSS 120B (OpenAI open-weight model, served by Groq)
 - **NLP**: FinBERT (ProsusAI/finbert via HuggingFace Transformers)
 - **Financial Data**: yfinance, SEC EDGAR (edgartools), Defeat-Beta API
 - **News**: DuckDuckGo Search (ddgs)
