@@ -237,9 +237,14 @@ def _pipeline_thread(ticker: str, progress_q: queue.Queue, result_box: list):
         # output, so run them at the same time, as the LangGraph graph does.
         progress_q.put("diagnostic")
         progress_q.put("sentiment")
-        diag_out, sent_out = loop.run_until_complete(
-            asyncio.gather(financial_diagnostic_node(state), sentiment_node(state))
-        )
+        # gather() must be created inside the running loop: this thread has no
+        # "current" event loop, so calling gather() directly here raises.
+        async def _diagnostic_and_sentiment():
+            return await asyncio.gather(
+                financial_diagnostic_node(state), sentiment_node(state)
+            )
+
+        diag_out, sent_out = loop.run_until_complete(_diagnostic_and_sentiment())
         state.update(diag_out)
         state.update(sent_out)
 
